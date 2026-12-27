@@ -1,0 +1,24 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دليل المكتب</title><link rel="manifest" href="manifest.json">
+<style>body{font-family:sans-serif;background:#14365a;color:#fff;text-align:center;padding:20vh 24px}input{margin-top:24px;max-width:100%}</style></head>
+<body><h1>دليل المكتب</h1><p>اختر ملف دليل الجيب الذي أخرجه البرنامج</p><input type="file" id="f" accept=".html">
+<script>
+(function(){
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+var change=location.search==='?change';
+var open=indexedDB.open('pg',1);
+open.onupgradeneeded=function(){open.result.createObjectStore('s');};
+open.onsuccess=function(){
+  var db=open.result;
+  function show(h){if(change)history.replaceState(null,'',location.pathname);window.PG_SHELL=true;document.open();document.write(h);document.close();}
+  var g=db.transaction('s').objectStore('s').get('guide');
+  g.onsuccess=function(){if(g.result&&!change)show(g.result);};
+  document.getElementById('f').onchange=function(){
+    this.files[0].text().then(function(h){
+      var t=db.transaction('s','readwrite');t.objectStore('s').put(h,'guide');t.oncomplete=function(){show(h);};
+    });
+  };
+};
+})();
+</script></body></html>
