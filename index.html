@@ -11,9 +11,21 @@ var open=indexedDB.open('pg',1);
 open.onupgradeneeded=function(){open.result.createObjectStore('s');};
 open.onsuccess=function(){
   var db=open.result;
-  function show(h){if(change)history.replaceState(null,'',location.pathname);window.PG_SHELL=true;document.open();document.write(h);document.close();}
-  var g=db.transaction('s').objectStore('s').get('guide');
-  g.onsuccess=function(){if(g.result&&!change)show(g.result);};
+  function show(h){if(change)history.replaceState(null,'',location.pathname);window.PG_SHELL=true;h=h.replace('<head>','<head><link rel="manifest" href="manifest.json">');document.open();document.write(h);document.close();}
+  function get(k,cb){var r=db.transaction('s').objectStore('s').get(k);r.onsuccess=function(){cb(r.result);};}
+  get('guide',function(old){get('at',function(at){
+    var c={};try{c=JSON.parse(localStorage.getItem('pg_send'))||{};}catch(e){}
+    function fallback(){if(old&&!change)show(old);}
+    if(!c.u||!navigator.onLine)return fallback();
+    document.querySelector('p').textContent='جار البحث عن بيانات أحدث...';
+    var stop=new AbortController();setTimeout(function(){stop.abort();},20000);
+    fetch(c.u,{method:'POST',signal:stop.signal,body:JSON.stringify({key:c.k,pull:true,since:old?at:0})})
+    .then(function(x){return x.json();}).then(function(j){
+      if(!j.ok||!j.html)return fallback();
+      var t=db.transaction('s','readwrite'),s=t.objectStore('s');s.put(j.html,'guide');s.put(j.t,'at');
+      t.oncomplete=function(){show(j.html);};
+    }).catch(fallback);
+  });});
   document.getElementById('f').onchange=function(){
     this.files[0].text().then(function(h){
       var t=db.transaction('s','readwrite');t.objectStore('s').put(h,'guide');t.oncomplete=function(){show(h);};
